@@ -33,7 +33,7 @@ Requires the .NET 9 Desktop Runtime (already present if PowerToys 0.100+ runs).
 1. Build it:
 
    ```
-   dotnet publish src/PowerToysGameGuard -c Release -o dist
+   dotnet publish src -c Release -o dist
    ```
 
 2. Copy the `dist` folder anywhere you like, for example `C:\Tools\PowerToysGameGuard`.
@@ -126,8 +126,8 @@ virtualised and never match the monitor rect on a scaled display.
 ## Build
 
 ```
-dotnet build src/PowerToysGameGuard
-dotnet publish src/PowerToysGameGuard -c Release -o dist
+dotnet build src
+dotnet publish src -c Release -o dist
 ```
 
 A single-file publish additionally needs `nuget.org` configured as a package source, which
