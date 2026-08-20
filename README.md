@@ -1,5 +1,7 @@
 # PowerToys Game Guard
 
+[![Build](https://github.com/Fabian-Kleine/PowerToys-Game-Guard/actions/workflows/build.yml/badge.svg)](https://github.com/Fabian-Kleine/PowerToys-Game-Guard/actions/workflows/build.yml)
+
 A tray utility that closes PowerToys when a fullscreen application takes the foreground
 and reopens it when you leave, so Alt+Space cannot open PowerToys Run mid-game.
 
@@ -26,21 +28,29 @@ reliable lever.
 The cost is that every module goes down for the duration of the game, and MouseWithoutBorders
 drops its link and reconnects on restore.
 
+## Download
+
+Grab the latest [release](https://github.com/Fabian-Kleine/PowerToys-Game-Guard/releases).
+Each one ships two single-file builds, both Windows x64:
+
+| Asset | Size | Needs |
+| --- | --- | --- |
+| `...-win-x64-framework-dependent.zip` | ~0.2 MB | .NET 9 Desktop Runtime (already installed if PowerToys 0.100+ runs) |
+| `...-win-x64-self-contained.zip` | ~46 MB | nothing |
+
+Builds of untagged commits are also attached to every
+[Actions run](https://github.com/Fabian-Kleine/PowerToys-Game-Guard/actions/workflows/build.yml)
+as artifacts, though GitHub only lets signed-in users download those.
+
 ## Install
 
-Requires the .NET 9 Desktop Runtime (already present if PowerToys 0.100+ runs).
+1. Unzip anywhere you like, for example `C:\Tools\PowerToysGameGuard`. Keep it somewhere
+   permanent: the autostart entry records the path of whichever executable is running.
+2. Run `PowerToysGameGuard.exe`. The settings window opens on first run.
+3. Tick **Start with Windows**.
 
-1. Build it:
-
-   ```
-   dotnet publish src -c Release -o dist
-   ```
-
-2. Copy the `dist` folder anywhere you like, for example `C:\Tools\PowerToysGameGuard`.
-   Run it from there, not from the build tree, since the autostart entry records the
-   path of whichever executable is running.
-3. Run `PowerToysGameGuard.exe`. The settings window opens on first run.
-4. Tick **Start with Windows**.
+Windows SmartScreen will warn about an unsigned executable. Choose *More info* then
+*Run anyway*, or build it yourself with the commands below.
 
 The autostart entry is a normal, non-elevated `HKCU\...\CurrentVersion\Run` value. That is
 deliberate: PowerToys itself runs non-elevated, and an elevated guard could not relaunch it

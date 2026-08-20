@@ -1,0 +1,93 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# Needed by the release step to upload assets. Read-only for PRs.
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    # WinForms and the Win32 interop make this Windows-only.
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Resolve version
+        id: version
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            $version = $env:GITHUB_REF_NAME -replace '^v', ''
+          } else {
+            # Untagged builds still need a distinct, sortable version.
+            $version = "0.0.0-ci.$env:GITHUB_RUN_NUMBER"
+          }
+          Write-Host "version = $version"
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Build
+        run: dotnet build src -c Release -warnaserror -p:Version=${{ steps.version.outputs.version }}
+
+      - name: Publish (framework-dependent)
+        run: >
+          dotnet publish src -c Release -r win-x64 --self-contained false
+          -p:PublishSingleFile=true
+          -p:DebugType=none
+          -p:Version=${{ steps.version.outputs.version }}
+          -o publish/framework-dependent
+
+      - name: Publish (self-contained)
+        run: >
+          dotnet publish src -c Release -r win-x64 --self-contained true
+          -p:PublishSingleFile=true
+          -p:EnableCompressionInSingleFile=true
+          -p:DebugType=none
+          -p:Version=${{ steps.version.outputs.version }}
+          -o publish/self-contained
+
+      - name: Package
+        id: package
+        shell: pwsh
+        run: |
+          $v = '${{ steps.version.outputs.version }}'
+          New-Item -ItemType Directory -Path artifacts | Out-Null
+
+          # Ship the README alongside the exe so the tuning steps travel with it.
+          foreach ($flavour in 'framework-dependent', 'self-contained') {
+            Copy-Item README.md "publish/$flavour/README.md"
+            $zip = "artifacts/PowerToysGameGuard-$v-win-x64-$flavour.zip"
+            Compress-Archive -Path "publish/$flavour/*" -DestinationPath $zip
+            Write-Host ("{0,-22} {1,8:N1} MB" -f $flavour, ((Get-Item $zip).Length / 1MB))
+          }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PowerToysGameGuard-${{ steps.version.outputs.version }}
+          path: artifacts/*.zip
+          if-no-files-found: error
+
+      - name: Publish release
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create $env:GITHUB_REF_NAME (Get-ChildItem artifacts/*.zip | ForEach-Object { $_.FullName }) `
+            --title $env:GITHUB_REF_NAME `
+            --generate-notes
