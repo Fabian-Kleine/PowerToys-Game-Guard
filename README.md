@@ -1,0 +1,134 @@
+# PowerToys Game Guard
+
+A tray utility that closes PowerToys when a fullscreen application takes the foreground
+and reopens it when you leave, so Alt+Space cannot open PowerToys Run mid-game.
+
+PowerToys Run has no game-mode or fullscreen-suppression setting of its own (unlike
+Command Palette or Quick Accent), so this fills that gap from the outside.
+
+## Why it closes all of PowerToys
+
+The PowerToys runner log records:
+
+```
+PowerToys Run hotkey is invoked from Centralized keyboard hook
+```
+
+That line is emitted by `PowerToys.exe`, not by `PowerToys.PowerLauncher.exe`. Alt+Space is
+registered in the runner's centralized keyboard hook, so killing only the launcher would
+leave the hotkey live and the runner would respawn the launcher anyway.
+
+The runner *can* disable a single module without restarting, but only in response to JSON on
+a named pipe whose name carries a per-launch random GUID, which an external tool cannot
+address. `PowerToys.DSC.exe` does not expose PowerToys Run either. So the runner is the only
+reliable lever.
+
+The cost is that every module goes down for the duration of the game, and MouseWithoutBorders
+drops its link and reconnects on restore.
+
+## Install
+
+Requires the .NET 9 Desktop Runtime (already present if PowerToys 0.100+ runs).
+
+1. Build it:
+
+   ```
+   dotnet publish src/PowerToysGameGuard -c Release -o dist
+   ```
+
+2. Copy the `dist` folder anywhere you like, for example `C:\Tools\PowerToysGameGuard`.
+   Run it from there, not from the build tree, since the autostart entry records the
+   path of whichever executable is running.
+3. Run `PowerToysGameGuard.exe`. The settings window opens on first run.
+4. Tick **Start with Windows**.
+
+The autostart entry is a normal, non-elevated `HKCU\...\CurrentVersion\Run` value. That is
+deliberate: PowerToys itself runs non-elevated, and an elevated guard could not relaunch it
+back into your user context.
+
+## Tuning it safely
+
+Turn on **Detection test mode** first. The guard then detects, logs and shows live status but
+never touches PowerToys. Watch the **Live status** line while you switch between apps:
+
+```
+Foreground: chrome.exe | not fullscreen | excluded | watching
+```
+
+Build your exclusion list from what you see there, then turn test mode off.
+
+## Exclusions
+
+Anything on the list never triggers suppression. Matching is on process name,
+case-insensitive, with or without the `.exe` suffix.
+
+Four ways to add an entry:
+
+* **Add from running apps** picks from processes that own a visible window.
+* **Add manually** takes a typed process name.
+* **Capture in 5 seconds** counts down and records whatever holds the foreground when it
+  fires. This is the only practical way to add an exclusive-fullscreen game, which you
+  cannot alt-tab away from without leaving fullscreen.
+* **Exclude \<app\>** in the tray menu adds whatever is focused right now.
+
+The defaults cover the shell surfaces that are fullscreen by definition (lock screen, Start
+menu, task view) plus common browsers and video players, so fullscreen video does not close
+PowerToys.
+
+## Timing
+
+* **Wait before closing** (default 3s): how long a fullscreen app must hold the foreground
+  before PowerToys is closed. Absorbs launcher splash screens and mode switches.
+* **Wait before reopening** (default 5s): how long the foreground must be non-fullscreen
+  before PowerToys comes back. Absorbs brief alt-tabs and in-game resolution changes.
+* **Force reopen after** (default 360 min, 0 = off): safety net if detection ever sticks.
+
+## Crash safety
+
+Losing the restore is the failure that actually hurts, so:
+
+* `state.json` is written and flushed *before* PowerToys is killed.
+* On startup, a leftover `suppressed: true` triggers an immediate unconditional restore. The
+  state machine re-suppresses within the enter delay if a game really is still running. This
+  covers a guard crash, a hard reboot and a killed session.
+* Restore also runs on tray Exit, on process exit and on session end.
+
+## Files
+
+Everything lives in `%LOCALAPPDATA%\PowerToysGameGuard\`:
+
+| File | Purpose |
+| --- | --- |
+| `settings.json` | Your settings. Hand-editable. |
+| `state.json` | Present only while PowerToys is suppressed by the guard. |
+| `log.txt` | Every state transition, kill and relaunch. Rolls over at 1 MB. |
+
+## How detection works
+
+The foreground window's rect is compared against its monitor's full rect. A merely maximised
+window fills the *work* area, not the monitor rect, because of the taskbar, so it does not
+match. Borderless fullscreen games do, and they are the common case.
+
+`SHQueryUserNotificationState` is used as an optional second signal (checkbox in settings) to
+catch exclusive-fullscreen D3D cases where the window rect is unhelpful. It reports no
+process, so the foreground window stays the source of truth for *which* app it is.
+
+The guard is manifested per-monitor DPI aware. Without that, `GetWindowRect` would be
+virtualised and never match the monitor rect on a scaled display.
+
+## Command line
+
+| Argument | Effect |
+| --- | --- |
+| `--tray` | Start to the tray without opening settings. Used by the autostart entry. |
+| `--settings` | Open the settings window on launch. |
+
+## Build
+
+```
+dotnet build src/PowerToysGameGuard
+dotnet publish src/PowerToysGameGuard -c Release -o dist
+```
+
+A single-file publish additionally needs `nuget.org` configured as a package source, which
+this machine does not currently have.
