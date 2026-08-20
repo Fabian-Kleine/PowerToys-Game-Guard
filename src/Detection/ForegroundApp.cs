@@ -11,9 +11,16 @@ internal sealed record ForegroundApp(
     string ProcessName,
     string? ImagePath,
     string WindowTitle,
-    string ClassName)
+    string ClassName,
+    int WindowStyle)
 {
     public string ExeName => ProcessName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
         ? ProcessName
         : ProcessName + ".exe";
+
+    /// <summary>An ordinary framed window. Fullscreen and borderless windows have no caption.</summary>
+    public bool HasCaption =>
+        (WindowStyle & Native.NativeMethods.WS_CAPTION) == Native.NativeMethods.WS_CAPTION;
+
+    public bool IsMaximised => (WindowStyle & Native.NativeMethods.WS_MAXIMIZE) != 0;
 }

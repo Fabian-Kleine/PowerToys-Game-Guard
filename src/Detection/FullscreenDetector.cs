@@ -69,7 +69,7 @@ internal sealed class FullscreenDetector
             return new DetectionResult(app, false, false, shellState);
         }
 
-        return new DetectionResult(app, IsGeometryFullscreen(app.Hwnd), shellFullscreen, shellState);
+        return new DetectionResult(app, IsGeometryFullscreen(app), shellFullscreen, shellState);
     }
 
     /// <summary>
@@ -129,16 +129,34 @@ internal sealed class FullscreenDetector
             processName,
             NativeMethods.TryGetProcessImagePath(pid),
             NativeMethods.GetWindowTitle(hwnd),
-            className);
+            className,
+            style);
     }
 
     /// <summary>
-    /// The discriminating test. A merely maximised window fills the work area, not the
-    /// monitor rect, because of the taskbar, so it will not match here. Borderless
-    /// fullscreen games do match, and they are the case the shell API misses.
+    /// Geometry alone is NOT sufficient, despite the obvious intuition that a maximised
+    /// window only fills the work area. Two things break that:
+    ///
+    ///   - A maximised window overhangs the monitor rect by its border width, so its rect
+    ///     is actually larger than the monitor.
+    ///   - On a monitor with no taskbar (any secondary monitor under the common "taskbar on
+    ///     main display only" setting) the work area IS the monitor rect.
+    ///
+    /// Together those make an ordinary maximised window indistinguishable from fullscreen
+    /// by geometry. The caption is the reliable discriminator: fullscreen and
+    /// borderless-fullscreen windows have none, ordinary framed windows do. Deliberately
+    /// not keying on WS_MAXIMIZE, because plenty of games implement borderless fullscreen
+    /// by maximising a caption-less window.
     /// </summary>
-    private static bool IsGeometryFullscreen(IntPtr hwnd)
+    private static bool IsGeometryFullscreen(ForegroundApp app)
     {
+        if (app.HasCaption)
+        {
+            return false;
+        }
+
+        IntPtr hwnd = app.Hwnd;
+
         if (!NativeMethods.GetWindowRect(hwnd, out NativeMethods.RECT window))
         {
             return false;

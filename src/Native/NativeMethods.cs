@@ -61,6 +61,7 @@ internal static class NativeMethods
     internal const int WS_CAPTION = unchecked((int)0x00C00000);
     internal const int WS_THICKFRAME = unchecked((int)0x00040000);
     internal const int WS_CHILD = unchecked((int)0x40000000);
+    internal const int WS_MAXIMIZE = unchecked((int)0x01000000);
 
     internal const int WS_EX_TOOLWINDOW = 0x00000080;
     internal const int WS_EX_NOACTIVATE = 0x08000000;

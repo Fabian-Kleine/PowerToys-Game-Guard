@@ -36,7 +36,13 @@ internal sealed record StatusSnapshot(
             ? "Foreground: (none)"
             : $"Foreground: {Foreground.ExeName}";
 
-        string fs = IsFullscreen ? "fullscreen" : "not fullscreen";
+        // Naming the reason matters: "maximised" is the case people expect to trigger
+        // and it deliberately does not.
+        string fs = IsFullscreen
+            ? "fullscreen"
+            : Foreground is { IsMaximised: true } ? "maximised, not fullscreen"
+            : Foreground is { HasCaption: true } ? "windowed"
+            : "not fullscreen";
         string ex = IsExcluded ? "excluded" : "not excluded";
 
         string phase = Phase switch
@@ -99,6 +105,16 @@ internal sealed class SuppressionEngine : IDisposable
     /// qualifying at least once, so the manual override is not undone a tick later.
     /// </summary>
     private bool _manualHold;
+
+    /// <summary>
+    /// Last time the foreground qualified for suppression. Used to ride out single
+    /// non-qualifying samples: a tooltip, a menu or a splash window can steal the
+    /// foreground for one tick, and without this the countdown restarts every time.
+    /// </summary>
+    private DateTime _lastQualifyingUtc = DateTime.MinValue;
+
+    /// <summary>How long a non-qualifying foreground must persist before it counts.</summary>
+    private const int DisqualifyGraceMs = 1000;
 
     private bool _disposed;
 
@@ -233,6 +249,16 @@ internal sealed class SuppressionEngine : IDisposable
 
         DateTime now = DateTime.UtcNow;
 
+        if (qualifies)
+        {
+            _lastQualifyingUtc = now;
+        }
+
+        // A blip shorter than the grace is ignored, so a transient foreground steal
+        // neither restarts the countdown nor bounces us out of suppression.
+        bool settledNotQualifying = !qualifies
+            && (now - _lastQualifyingUtc).TotalMilliseconds >= DisqualifyGraceMs;
+
         switch (_phase)
         {
             case GuardPhase.Normal:
@@ -246,9 +272,13 @@ internal sealed class SuppressionEngine : IDisposable
                 break;
 
             case GuardPhase.PendingSuppress:
-                if (!qualifies)
+                if (settledNotQualifying)
                 {
                     TransitionTo(GuardPhase.Normal);
+                }
+                else if (!qualifies)
+                {
+                    // Within the grace: hold the countdown rather than restarting it.
                 }
                 else if (detection.App!.ProcessId != _candidatePid)
                 {
@@ -264,7 +294,7 @@ internal sealed class SuppressionEngine : IDisposable
                 break;
 
             case GuardPhase.Suppressed:
-                if (!qualifies)
+                if (settledNotQualifying)
                 {
                     TransitionTo(GuardPhase.PendingRestore);
                 }

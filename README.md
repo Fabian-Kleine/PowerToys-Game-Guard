@@ -105,13 +105,32 @@ Everything lives in `%LOCALAPPDATA%\PowerToysGameGuard\`:
 
 ## How detection works
 
-The foreground window's rect is compared against its monitor's full rect. A merely maximised
-window fills the *work* area, not the monitor rect, because of the taskbar, so it does not
-match. Borderless fullscreen games do, and they are the common case.
+A window counts as fullscreen when it has **no caption** and its rect covers its monitor's
+full rect.
+
+Both halves are needed. Geometry alone looks sufficient, on the theory that a maximised
+window only fills the work area, but that is wrong twice over: a maximised window overhangs
+the monitor rect by its border width, and on a monitor with no taskbar (any secondary monitor
+under the common "taskbar on main display only" setting) the work area *is* the monitor rect.
+So an ordinary maximised window there is geometrically identical to a fullscreen one.
+
+The caption is the reliable discriminator, since fullscreen and borderless-fullscreen windows
+have none. `WS_MAXIMIZE` is deliberately *not* used, because plenty of games implement
+borderless fullscreen by maximising a caption-less window.
+
+The live status line names which case it saw, so a window that does not trigger says why:
+
+```
+Foreground: claude.exe | maximised, not fullscreen | not excluded | watching
+```
 
 `SHQueryUserNotificationState` is used as an optional second signal (checkbox in settings) to
 catch exclusive-fullscreen D3D cases where the window rect is unhelpful. It reports no
 process, so the foreground window stays the source of truth for *which* app it is.
+
+A single non-qualifying sample is ignored for one second before it counts. Menus, tooltips and
+splash windows steal the foreground for a tick, and without that grace the countdown would
+restart every time.
 
 The guard is manifested per-monitor DPI aware. Without that, `GetWindowRect` would be
 virtualised and never match the monitor rect on a scaled display.
