@@ -4,8 +4,8 @@ using PowerToysGameGuard.Native;
 namespace PowerToysGameGuard.Ui;
 
 /// <summary>
-/// Icons drawn at runtime so the project ships no binary assets. Colour carries the
-/// state: green watching, orange suppressed, grey disabled.
+/// Tray icons drawn at runtime: colour carries the state, green watching, orange suppressed,
+/// grey disabled. <see cref="App"/> is the app icon (Assets/app.ico) for windows.
 /// </summary>
 internal sealed class TrayIcons : IDisposable
 {
@@ -16,6 +16,7 @@ internal sealed class TrayIcons : IDisposable
         Watching = Build(Color.FromArgb(46, 160, 67), Glyph.Dot);
         Suppressed = Build(Color.FromArgb(219, 109, 40), Glyph.Bar);
         Disabled = Build(Color.FromArgb(120, 124, 130), Glyph.None);
+        App = LoadApp();
     }
 
     private enum Glyph
@@ -30,6 +31,15 @@ internal sealed class TrayIcons : IDisposable
     public Icon Suppressed { get; }
 
     public Icon Disabled { get; }
+
+    /// <summary>The app icon, the same one the exe carries, for the title bar of its windows.</summary>
+    public Icon App { get; }
+
+    private static Icon LoadApp()
+    {
+        using Stream? stream = typeof(TrayIcons).Assembly.GetManifestResourceStream("PowerToysGameGuard.app.ico");
+        return stream is null ? (Icon)SystemIcons.Application.Clone() : new Icon(stream);
+    }
 
     private Icon Build(Color fill, Glyph glyph)
     {
@@ -82,6 +92,7 @@ internal sealed class TrayIcons : IDisposable
         Watching.Dispose();
         Suppressed.Dispose();
         Disabled.Dispose();
+        App.Dispose();
 
         foreach (IntPtr handle in _handles)
         {

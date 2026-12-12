@@ -117,5 +117,7 @@ Anything that adds an exit path must keep restore attached to it.
 - **Autostart must stay non-elevated** (`asInvoker` in the manifest, HKCU Run key). PowerToys runs
   as the normal user; an elevated guard could not relaunch it into the user's context.
 - Forms are built in code, not with the designer.
-- Tray icons are drawn at runtime in `TrayIcons`, so the repo ships no binary assets. `GetHicon`
-  handles are tracked and destroyed.
+- Tray icons are drawn at runtime in `TrayIcons`, since their colour carries the state. `GetHicon`
+  handles are tracked and destroyed. The one binary asset is the app icon, `src/Assets/app.ico`
+  (made in Icon Composer; 16 to 64 px as 32-bit bitmaps, 256 px as PNG): the exe's
+  `ApplicationIcon`, and embedded as a resource for the settings window's title bar (`TrayIcons.App`).

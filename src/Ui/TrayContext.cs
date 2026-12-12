@@ -169,7 +169,7 @@ internal sealed class TrayContext : ApplicationContext
             return;
         }
 
-        _settingsForm = new SettingsForm(_settings, _engine, _icons.Watching);
+        _settingsForm = new SettingsForm(_settings, _engine, _icons.App);
         _settingsForm.FormClosed += (_, _) => _settingsForm = null;
         _settingsForm.Show();
     }

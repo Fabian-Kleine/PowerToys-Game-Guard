@@ -19,7 +19,13 @@
     <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
     <Product>PowerToys Game Guard</Product>
     <AssemblyTitle>PowerToys Game Guard</AssemblyTitle>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
+    <!-- The exe's icon in Explorer, the taskbar and Alt+Tab. Also embedded for the settings window. -->
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\app.ico" LogicalName="PowerToysGameGuard.app.ico" />
+  </ItemGroup>
 
 </Project>
