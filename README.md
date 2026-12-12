@@ -1,6 +1,12 @@
-# PowerToys Game Guard
+<p align="center">
+  <img src="assets/icon.png" alt="PowerToys Game Guard icon" width="96" height="96">
+</p>
 
-[![Build](https://github.com/Fabian-Kleine/PowerToys-Game-Guard/actions/workflows/build.yml/badge.svg)](https://github.com/Fabian-Kleine/PowerToys-Game-Guard/actions/workflows/build.yml)
+<h1 align="center">PowerToys Game Guard</h1>
+
+<p align="center">
+  <a href="https://github.com/Fabian-Kleine/PowerToys-Game-Guard/actions/workflows/build.yml"><img src="https://github.com/Fabian-Kleine/PowerToys-Game-Guard/actions/workflows/build.yml/badge.svg" alt="Build"></a>
+</p>
 
 A tray utility that closes PowerToys when a fullscreen application takes the foreground
 and reopens it when you leave, so Alt+Space cannot open PowerToys Run mid-game.

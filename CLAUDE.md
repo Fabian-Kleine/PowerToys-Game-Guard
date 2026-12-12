@@ -120,4 +120,4 @@ Anything that adds an exit path must keep restore attached to it.
 - Tray icons are drawn at runtime in `TrayIcons`, since their colour carries the state. `GetHicon`
   handles are tracked and destroyed. The one binary asset is the app icon, `src/Assets/app.ico`
   (made in Icon Composer; 16 to 64 px as 32-bit bitmaps, 256 px as PNG): the exe's
-  `ApplicationIcon`, and embedded as a resource for the settings window's title bar (`TrayIcons.App`).
+  `ApplicationIcon`, and embedded as a resource for the settings window's title bar (`TrayIcons.App`). `assets/icon.png` is the same icon at 256 px for the README, outside `src/` so it stays out of the build.
