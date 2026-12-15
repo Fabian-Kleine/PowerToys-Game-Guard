@@ -37,26 +37,37 @@ drops its link and reconnects on restore.
 ## Download
 
 Grab the latest [release](https://github.com/Fabian-Kleine/PowerToys-Game-Guard/releases).
-Each one ships two single-file builds, both Windows x64:
+Each one ships two single-file builds, both Windows x64, as a bare `.exe` and as a `.zip`:
 
 | Asset | Size | Needs |
 | --- | --- | --- |
-| `...-win-x64-framework-dependent.zip` | ~0.2 MB | .NET 9 Desktop Runtime (already installed if PowerToys 0.100+ runs) |
-| `...-win-x64-self-contained.zip` | ~46 MB | nothing |
+| `...-win-x64-framework-dependent` | ~0.5 MB | .NET 9 Desktop Runtime (already installed if PowerToys 0.100+ runs) |
+| `...-win-x64-self-contained` | ~46 MB | nothing |
 
 Builds of untagged commits are also attached to every
 [Actions run](https://github.com/Fabian-Kleine/PowerToys-Game-Guard/actions/workflows/build.yml)
 as artifacts, though GitHub only lets signed-in users download those.
 
-## Install
+## Install and update
 
-1. Unzip anywhere you like, for example `C:\Tools\PowerToysGameGuard`. Keep it somewhere
-   permanent: the autostart entry records the path of whichever executable is running.
-2. Run `PowerToysGameGuard.exe`. The settings window opens on first run.
-3. Tick **Start with Windows**.
+The downloaded exe is its own installer. Run it and confirm:
+
+- **Not installed yet:** it copies itself to `%LOCALAPPDATA%\Programs\PowerToysGameGuard`, adds a
+  Start menu entry and an *Apps & features* entry, turns on **Start with Windows** and opens the
+  settings window.
+- **Already installed:** it updates in place. The running guard is asked to exit (it reopens
+  PowerToys on the way out), the exe is replaced, and the new version starts in the tray.
+  Settings, exclusions and the autostart choice are kept. Running an older exe over a newer
+  install asks before downgrading.
+
+Everything is per-user, so no administrator rights are needed. Uninstall from *Settings > Apps*,
+which also offers to delete settings and the log.
 
 Windows SmartScreen will warn about an unsigned executable. Choose *More info* then
 *Run anyway*, or build it yourself with the commands below.
+
+To run without installing, pass `--portable`. Only single-file builds install themselves; a
+plain `dotnet build` or `dotnet publish` output always runs in place.
 
 The autostart entry is a normal, non-elevated `HKCU\...\CurrentVersion\Run` value. That is
 deliberate: PowerToys itself runs non-elevated, and an elevated guard could not relaunch it
@@ -157,6 +168,9 @@ virtualised and never match the monitor rect on a scaled display.
 | --- | --- |
 | `--tray` | Start to the tray without opening settings. Used by the autostart entry. |
 | `--settings` | Open the settings window on launch. |
+| `--portable` | Run this exe in place instead of installing it. |
+| `--uninstall` | Remove the installed copy. Add `--quiet` to skip all prompts. |
+| `--quiet` | With an install or update, skip the prompts. |
 
 ## Build
 

@@ -74,12 +74,14 @@ jobs:
             $zip = "artifacts/PowerToysGameGuard-$v-win-x64-$flavour.zip"
             Compress-Archive -Path "publish/$flavour/*" -DestinationPath $zip
             Write-Host ("{0,-22} {1,8:N1} MB" -f $flavour, ((Get-Item $zip).Length / 1MB))
+            # The bare exe is the installer/updater, so it ships on its own too.
+            Copy-Item "publish/$flavour/PowerToysGameGuard.exe" "artifacts/PowerToysGameGuard-$v-win-x64-$flavour.exe"
           }
 
       - uses: actions/upload-artifact@v4
         with:
           name: PowerToysGameGuard-${{ steps.version.outputs.version }}
-          path: artifacts/*.zip
+          path: artifacts/*
           if-no-files-found: error
 
       - name: Publish release
@@ -88,6 +90,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create $env:GITHUB_REF_NAME (Get-ChildItem artifacts/*.zip | ForEach-Object { $_.FullName }) `
+          gh release create $env:GITHUB_REF_NAME (Get-ChildItem artifacts/* | ForEach-Object { $_.FullName }) `
             --title $env:GITHUB_REF_NAME `
             --generate-notes

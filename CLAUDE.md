@@ -26,6 +26,12 @@ source to restore `Microsoft.NET.ILLink.Tasks`. CI has it; a machine with only t
 offline source does not, and will fail with NU1101. Add `--source https://api.nuget.org/v3/index.json`
 for a one-off without touching global NuGet config.
 
+The single-file exe is also its own installer and updater (`Setup/Installer.cs`, runs before the
+mutex in `Program.Main`): launched from anywhere but `%LOCALAPPDATA%\Programs\PowerToysGameGuard`
+it installs or updates the per-user copy there and starts that. Non-single-file builds (`dotnet
+build`, plain `dotnet publish`) skip this and run in place, as does `--portable`, so the commands
+above are unaffected. Testing setup touches the real HKCU Run key, Uninstall key and Start menu.
+
 Releases are cut by pushing a `v*` tag. `.github/workflows/build.yml` gates the release step on
 `github.ref_type == 'tag'`, so pushes to `main` produce Actions artifacts only, never a Release.
 
@@ -104,7 +110,10 @@ invariants:
 - Restore is wired to tray Exit, `ProcessExit` and `SessionEnding`.
 - `Restore` keeps the state file when relaunch fails, so the next start retries.
 
-Anything that adds an exit path must keep restore attached to it.
+Anything that adds an exit path must keep restore attached to it. Setup stops a running guard
+by setting the named event `Local\PowerToysGameGuard.Quit`, which goes through the tray Exit path,
+and only kills it after 5 s (or for pre-1.2 guards that do not listen), relying on the startup
+restore above.
 
 ## Gotchas
 

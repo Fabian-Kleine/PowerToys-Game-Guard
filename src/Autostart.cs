@@ -26,8 +26,10 @@ internal static class Autostart
         }
     }
 
-    public static void SetEnabled(bool enabled)
+    public static void SetEnabled(bool enabled, string? executable = null)
     {
+        executable ??= AppPaths.ExecutablePath;
+
         try
         {
             using RegistryKey key = Registry.CurrentUser.CreateSubKey(RunKey, writable: true)
@@ -35,8 +37,8 @@ internal static class Autostart
 
             if (enabled)
             {
-                key.SetValue(ValueName, $"\"{AppPaths.ExecutablePath}\" --tray", RegistryValueKind.String);
-                Log.Info($"Autostart enabled: {AppPaths.ExecutablePath}");
+                key.SetValue(ValueName, $"\"{executable}\" --tray", RegistryValueKind.String);
+                Log.Info($"Autostart enabled: {executable}");
             }
             else
             {

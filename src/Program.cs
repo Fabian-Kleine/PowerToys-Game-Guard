@@ -1,6 +1,7 @@
 using Microsoft.Win32;
 using PowerToysGameGuard.Config;
 using PowerToysGameGuard.Runner;
+using PowerToysGameGuard.Setup;
 using PowerToysGameGuard.Ui;
 
 namespace PowerToysGameGuard;
@@ -15,10 +16,24 @@ internal static class Program
     [STAThread]
     private static void Main(string[] args)
     {
+        // The published exe doubles as installer and updater. Runs before the mutex,
+        // because the installed guard it replaces is the one holding it.
+        if (Installer.TryHandle(args))
+        {
+            return;
+        }
+
         using var mutex = new Mutex(initiallyOwned: true, MutexName, out bool isFirstInstance);
         if (!isFirstInstance)
         {
             // A second copy from autostart plus a manual launch is normal, not an error.
+            // A manual one (Start menu) should still show something, so ask the running
+            // guard to open its settings.
+            if (!args.Contains("--tray", StringComparer.OrdinalIgnoreCase))
+            {
+                InstanceSignals.Signal(InstanceSignals.ShowSettingsEventName);
+            }
+
             return;
         }
 
@@ -44,6 +59,14 @@ internal static class Program
         HookShutdownPaths();
 
         _context = new TrayContext(settings, _controller);
+
+        // Setup asks a running guard to quit before replacing its exe; exiting through the
+        // tray path keeps the PowerToys restore attached.
+        var ui = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
+        using IDisposable quitListener = InstanceSignals.Listen(
+            InstanceSignals.QuitEventName, ui, () => _context.ExitApplication("setup requested exit"));
+        using IDisposable showListener = InstanceSignals.Listen(
+            InstanceSignals.ShowSettingsEventName, ui, () => _context.ShowSettings());
 
         if (args.Contains("--settings", StringComparer.OrdinalIgnoreCase) || (firstRun && !fromAutostart))
         {

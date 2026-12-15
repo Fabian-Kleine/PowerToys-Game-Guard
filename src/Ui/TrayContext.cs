@@ -174,9 +174,9 @@ internal sealed class TrayContext : ApplicationContext
         _settingsForm.Show();
     }
 
-    private void ExitApplication()
+    public void ExitApplication(string reason = "guard exiting")
     {
-        ShutDown("guard exiting");
+        ShutDown(reason);
         ExitThread();
     }
 
